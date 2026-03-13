@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 
 const projects = ref([])
 const totalElements = ref(0)
@@ -23,6 +23,10 @@ const searchForm = reactive({
 })
 
 const selectedProject = ref(null)
+
+// Excel 다운로드용 체크된 행 ID 목록
+const selectedIds = ref([])
+const selectAllCheckbox = ref(null)
 
 // 등록/수정 폼 상태
 const isEditing = ref(false)
@@ -76,7 +80,10 @@ async function loadMeta() {
 async function loadProjects(resetPage = false) {
   loading.value = true
   error.value = ''
-  if (resetPage) page.value = 0
+  if (resetPage) {
+    page.value = 0
+    selectedIds.value = []
+  }
 
   const params = new URLSearchParams()
   if (searchForm.keyword) params.append('keyword', searchForm.keyword)
@@ -128,15 +135,42 @@ function clearFilters() {
   loadProjects(true)
 }
 
+function toggleSelect(id) {
+  const idx = selectedIds.value.indexOf(id)
+  if (idx === -1) selectedIds.value = [...selectedIds.value, id]
+  else selectedIds.value = selectedIds.value.filter((x) => x !== id)
+}
+
+function toggleSelectAll() {
+  if (selectedIds.value.length === projects.value.length) {
+    selectedIds.value = []
+  } else {
+    selectedIds.value = projects.value.map((p) => p.id)
+  }
+}
+
+function isSelected(id) {
+  return selectedIds.value.includes(id)
+}
+
 function exportExcel() {
+  if (!selectedIds.value.length) {
+    error.value = '다운로드할 항목을 선택해 주세요.'
+    return
+  }
   const params = new URLSearchParams()
-  if (searchForm.keyword) params.append('keyword', searchForm.keyword)
-  if (searchForm.year) params.append('year', searchForm.year)
-  if (searchForm.ministryId) params.append('ministryId', searchForm.ministryId)
-  if (searchForm.agencyId) params.append('agencyId', searchForm.agencyId)
-  if (searchForm.fieldId) params.append('fieldId', searchForm.fieldId)
-  if (searchForm.programTypeId) params.append('programTypeId', searchForm.programTypeId)
+  selectedIds.value.forEach((id) => params.append('ids', id))
   window.location.href = `/api/projects/export/excel?${params.toString()}`
+}
+
+function exportPdfList() {
+  if (!selectedIds.value.length) {
+    error.value = '다운로드할 항목을 선택해 주세요.'
+    return
+  }
+  const params = new URLSearchParams()
+  selectedIds.value.forEach((id) => params.append('ids', id))
+  window.location.href = `/api/projects/export/pdf?${params.toString()}`
 }
 
 function openUploadModal() {
@@ -325,6 +359,17 @@ function nextPage() {
   }
 }
 
+watch(
+  () => [selectedIds.value.length, projects.value.length],
+  () => {
+    const el = selectAllCheckbox.value
+    if (!el) return
+    const n = projects.value.length
+    const s = selectedIds.value.length
+    el.indeterminate = n > 0 && s > 0 && s < n
+  }
+)
+
 onMounted(async () => {
   await loadMeta()
   await loadProjects(true)
@@ -385,9 +430,17 @@ onMounted(async () => {
           type="button"
           class="btn outline"
           @click="exportExcel"
-          :disabled="loading || !totalElements"
+          :disabled="loading || !selectedIds.length"
         >
-          Excel 다운로드
+          Excel 다운로드 (선택 {{ selectedIds.length }}건)
+        </button>
+        <button
+          type="button"
+          class="btn outline"
+          @click="exportPdfList"
+          :disabled="loading || !selectedIds.length"
+        >
+          PDF 다운로드 (선택 {{ selectedIds.length }}건)
         </button>
         <button type="button" class="btn" @click="startCreate" :disabled="loading">
           신규 등록
@@ -409,6 +462,14 @@ onMounted(async () => {
         <table v-if="!loading && projects.length" class="result-table">
           <thead>
             <tr>
+              <th class="th-check">
+                <input
+                  ref="selectAllCheckbox"
+                  type="checkbox"
+                  :checked="projects.length && selectedIds.length === projects.length"
+                  @change="toggleSelectAll"
+                />
+              </th>
               <th style="width: 80px">연도</th>
               <th style="width: 360px">사업 / 세부사업</th>
               <th style="width: 150px">부처</th>
@@ -420,6 +481,9 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr v-for="p in projects" :key="p.id">
+              <td class="td-check">
+                <input type="checkbox" :checked="isSelected(p.id)" @change="toggleSelect(p.id)" />
+              </td>
               <td>{{ formatYear(p.year) }}</td>
               <td>
                 <div class="title-main">{{ p.projectName }}</div>
@@ -857,6 +921,18 @@ select:focus {
   font-weight: 600;
   font-size: 12px;
   color: #4b5563;
+}
+
+.th-check,
+.td-check {
+  width: 40px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.th-check input,
+.td-check input {
+  cursor: pointer;
 }
 
 .title-main {
