@@ -15,8 +15,8 @@ import java.util.Base64;
 import java.util.Optional;
 
 /**
- * /api/admin/** 요청에 대해서만 Authorization: Basic 헤더를 직접 검증하는 필터.
- * Spring Security의 기본 httpBasic을 끈 상태라 브라우저 팝업은 뜨지 않는다.
+ * (현재 비활성화 상태) 특정 내부 관리용 API에 대해 Basic 인증을 적용하기 위한 필터.
+ * 현재 프로젝트에서는 어떠한 실제 경로에도 매칭되지 않도록 구성되어 있다.
  */
 public class AdminBasicAuthFilter extends OncePerRequestFilter {
 
@@ -34,8 +34,8 @@ public class AdminBasicAuthFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String path = request.getRequestURI();
 
-        // /api/admin/ 로 시작하지 않으면 그대로 통과
-        if (!path.startsWith("/api/admin/")) {
+        // 현재는 어떤 실제 경로와도 매칭되지 않도록 비활성화
+        if (!path.startsWith("/__disabled_admin_filter__/")) {
             filterChain.doFilter(request, response);
             return;
         }

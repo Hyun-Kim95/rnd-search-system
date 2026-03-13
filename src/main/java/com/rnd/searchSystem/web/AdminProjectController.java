@@ -36,7 +36,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 @RestController
-@RequestMapping("/api/admin/projects")
+@RequestMapping("/api/projects/manage")
 @RequiredArgsConstructor
 public class AdminProjectController {
 

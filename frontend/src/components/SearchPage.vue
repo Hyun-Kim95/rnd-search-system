@@ -194,7 +194,7 @@ async function submitUpload() {
     const formData = new FormData()
     formData.append('file', uploadFile.value)
 
-    const res = await fetch('/api/admin/projects/upload-excel', {
+    const res = await fetch('/api/projects/manage/upload-excel', {
       method: 'POST',
       body: formData,
     })
@@ -269,7 +269,7 @@ async function deleteCurrent() {
   loading.value = true
   error.value = ''
   try {
-    await fetch(`/api/admin/projects/${selectedProject.value.id}`, {
+    await fetch(`/api/projects/manage/${selectedProject.value.id}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
     })
@@ -306,12 +306,12 @@ async function submitForm() {
   }
   try {
     if (editingId.value == null || !isEditing.value) {
-      await fetchJson('/api/admin/projects', {
+      await fetchJson('/api/projects/manage', {
         method: 'POST',
         body: JSON.stringify(payload),
       }, false)
     } else {
-      await fetchJson(`/api/admin/projects/${editingId.value}`, {
+      await fetchJson(`/api/projects/manage/${editingId.value}`, {
         method: 'PUT',
         body: JSON.stringify(payload),
       }, false)
